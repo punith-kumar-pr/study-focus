@@ -74,7 +74,27 @@ fun MainNavigation() {
                 SchedulingScreen(onBack = { backStack.removeLastOrNull() })
             }
             entry<SettingsRoute> {
-                SettingsScreen(onBack = { backStack.removeLastOrNull() })
+                val context = androidx.compose.ui.platform.LocalContext.current
+                SettingsScreen(
+                    onBack = { backStack.removeLastOrNull() },
+                    onRequestDefaultLauncher = {
+                        val intent = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                            val roleManager = context.getSystemService(android.content.Context.ROLE_SERVICE) as? android.app.role.RoleManager
+                            if (roleManager?.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME) == true) {
+                                roleManager.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME)
+                            } else {
+                                android.content.Intent(android.provider.Settings.ACTION_HOME_SETTINGS)
+                            }
+                        } else {
+                            android.content.Intent(android.provider.Settings.ACTION_HOME_SETTINGS)
+                        }
+                        try {
+                            context.startActivity(intent)
+                        } catch (e: Exception) {
+                            // ignore or log
+                        }
+                    }
+                )
             }
         }
     )

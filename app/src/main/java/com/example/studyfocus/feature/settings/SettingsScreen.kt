@@ -14,7 +14,8 @@ import androidx.compose.ui.unit.dp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onRequestDefaultLauncher: () -> Unit = {}
 ) {
     Scaffold(
         topBar = {
@@ -50,7 +51,11 @@ fun SettingsScreen(
                 SettingsSectionHeader("Permissions")
                 SettingsItem(title = "Notification Access", subtitle = "Granted")
                 SettingsItem(title = "Usage Access", subtitle = "Not Granted")
-                SettingsItem(title = "Default Launcher", subtitle = "Not Set")
+                SettingsItem(
+                    title = "Default Launcher",
+                    subtitle = "Tap to set as Home Launcher",
+                    onClick = onRequestDefaultLauncher
+                )
             }
             item {
                 SettingsSectionHeader("About")
@@ -72,11 +77,15 @@ fun SettingsSectionHeader(title: String) {
 }
 
 @Composable
-fun SettingsItem(title: String, subtitle: String) {
+fun SettingsItem(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit = {}
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { /* action */ }
+            .clickable(onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.Start
     ) {
