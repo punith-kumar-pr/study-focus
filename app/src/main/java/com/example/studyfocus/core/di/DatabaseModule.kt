@@ -34,4 +34,9 @@ object DatabaseModule {
     fun provideFocusSessionDao(database: AppDatabase): com.example.studyfocus.core.database.FocusSessionDao {
         return database.focusSessionDao()
     }
+
+    @Provides
+    fun provideFocusEventDao(database: AppDatabase): com.example.studyfocus.core.database.FocusEventDao {
+        return database.focusEventDao()
+    }
 }

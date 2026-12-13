@@ -1,6 +1,8 @@
 package com.example.studyfocus.data.repository
 
 import android.content.Intent
+import com.example.studyfocus.core.database.FocusEventDao
+import com.example.studyfocus.core.database.FocusEventEntity
 import com.example.studyfocus.core.database.FocusSessionDao
 import com.example.studyfocus.core.database.FocusSessionEntity
 import com.example.studyfocus.platform.focus.FocusSessionEngine
@@ -34,6 +36,12 @@ class FocusRepositoryImplTest {
         override fun getTodayTotalMinutes(startOfDayMillis: Long): Flow<Int?> = MutableStateFlow(0)
     }
 
+    private val fakeEventDao = object : FocusEventDao {
+        override fun insert(event: FocusEventEntity): Long = 1L
+        override fun getEventsForSession(sessionId: Long): Flow<List<FocusEventEntity>> = MutableStateFlow(emptyList())
+        override fun getTodayDistractionCount(startOfDayMillis: Long): Flow<Int> = MutableStateFlow(2)
+    }
+
     private var fakeElapsed = 100000L
     private val fakeTimeProvider = object : com.example.studyfocus.core.common.TimeProvider {
         override fun elapsedRealtime(): Long = fakeElapsed
@@ -58,9 +66,27 @@ class FocusRepositoryImplTest {
         }
     }
 
+    private var startMonitoringCalled = false
+    private var stopMonitoringCalled = false
+
+    private val fakeDistractionManager = object : com.example.studyfocus.platform.usage.DistractionManager {
+        override fun startMonitoring(sessionId: Long) {
+            startMonitoringCalled = true
+        }
+        override fun stopMonitoring() {
+            stopMonitoringCalled = true
+        }
+    }
+
     @Test
     fun `startSession enables DND when requested and inserts session`() = runTest {
-        val repository = FocusRepositoryImpl(fakeDao, fakeEngine, fakeDndManager)
+        val repository = FocusRepositoryImpl(
+            fakeDao,
+            fakeEventDao,
+            fakeEngine,
+            fakeDndManager,
+            fakeDistractionManager
+        )
 
         val sessionId = repository.startSession(
             durationMinutes = 25,
@@ -76,17 +102,24 @@ class FocusRepositoryImplTest {
 
     @Test
     fun `endSessionEarly disables DND and updates session record`() = runTest {
-        val repository = FocusRepositoryImpl(fakeDao, fakeEngine, fakeDndManager)
+        val repository = FocusRepositoryImpl(
+            fakeDao,
+            fakeEventDao,
+            fakeEngine,
+            fakeDndManager,
+            fakeDistractionManager
+        )
 
         repository.startSession(
             durationMinutes = 25,
             profileName = "Study",
             dndEnabled = true,
-            distractionMonitoring = false
+            distractionMonitoring = true
         )
 
         val session = repository.endSessionEarly()
         assertTrue(dndDisabledCalled)
+        assertTrue(stopMonitoringCalled)
         assertEquals(false, session?.isCompleted)
     }
 }

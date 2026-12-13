@@ -29,4 +29,16 @@ abstract class PlatformModule {
     abstract fun bindTimeProvider(
         defaultTimeProvider: com.example.studyfocus.core.common.DefaultTimeProvider
     ): com.example.studyfocus.core.common.TimeProvider
+
+    @Binds
+    @Singleton
+    abstract fun bindUsageMonitorManager(
+        defaultUsageMonitorManager: com.example.studyfocus.platform.usage.DefaultUsageMonitorManager
+    ): com.example.studyfocus.platform.usage.UsageMonitorManager
+
+    @Binds
+    @Singleton
+    abstract fun bindDistractionManager(
+        distractionMonitor: com.example.studyfocus.platform.usage.DistractionMonitor
+    ): com.example.studyfocus.platform.usage.DistractionManager
 }

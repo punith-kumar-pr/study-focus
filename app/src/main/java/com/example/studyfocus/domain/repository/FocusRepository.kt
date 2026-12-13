@@ -11,6 +11,7 @@ interface FocusRepository {
     fun getAllSessions(): Flow<List<FocusSession>>
     fun getTodayCompletedCount(): Flow<Int>
     fun getTodayTotalMinutes(): Flow<Int>
+    fun getTodayDistractionsCount(): Flow<Int>
 
     suspend fun startSession(
         durationMinutes: Int,

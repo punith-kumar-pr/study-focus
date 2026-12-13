@@ -16,7 +16,8 @@ import androidx.compose.ui.unit.dp
 fun SettingsScreen(
     onBack: () -> Unit,
     onRequestDefaultLauncher: () -> Unit = {},
-    onRequestNotificationAccess: () -> Unit = {}
+    onRequestNotificationAccess: () -> Unit = {},
+    onRequestUsageAccess: () -> Unit = {}
 ) {
     Scaffold(
         topBar = {
@@ -55,7 +56,11 @@ fun SettingsScreen(
                     subtitle = "Tap to grant notification policy access",
                     onClick = onRequestNotificationAccess
                 )
-                SettingsItem(title = "Usage Access", subtitle = "Not Granted")
+                SettingsItem(
+                    title = "Usage Access (Distraction Monitor)",
+                    subtitle = "Tap to grant usage stats permission",
+                    onClick = onRequestUsageAccess
+                )
                 SettingsItem(
                     title = "Default Launcher",
                     subtitle = "Tap to set as Home Launcher",
