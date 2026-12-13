@@ -20,4 +20,9 @@ abstract class RepositoryModule {
     abstract fun bindFocusRepository(
         focusRepositoryImpl: com.example.studyfocus.data.repository.FocusRepositoryImpl
     ): com.example.studyfocus.domain.repository.FocusRepository
+
+    @Binds
+    abstract fun bindScheduleRepository(
+        scheduleRepositoryImpl: com.example.studyfocus.data.repository.ScheduleRepositoryImpl
+    ): com.example.studyfocus.domain.repository.ScheduleRepository
 }

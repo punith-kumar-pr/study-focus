@@ -2,20 +2,29 @@ package com.example.studyfocus.feature.schedule
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.studyfocus.domain.model.FocusSchedule
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SchedulingScreen(
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    viewModel: ScheduleViewModel = hiltViewModel()
 ) {
+    val schedules by viewModel.schedules.collectAsState()
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -31,7 +40,7 @@ fun SchedulingScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { /* Add Schedule */ }) {
+            FloatingActionButton(onClick = { viewModel.addSampleSchedule() }) {
                 Icon(Icons.Default.Add, contentDescription = "Add Schedule")
             }
         },
@@ -45,15 +54,48 @@ fun SchedulingScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item { Spacer(modifier = Modifier.height(8.dp)) }
-            items(2) {
-                ScheduleCard()
+            if (schedules.isEmpty()) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 64.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "No focus schedules yet.\nTap + to create a recurring study schedule.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                    }
+                }
+            } else {
+                items(schedules) { schedule ->
+                    ScheduleCard(
+                        schedule = schedule,
+                        onToggle = { isChecked ->
+                            viewModel.toggleSchedule(schedule.id, isChecked)
+                        }
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-fun ScheduleCard() {
+fun ScheduleCard(
+    schedule: FocusSchedule,
+    onToggle: (Boolean) -> Unit
+) {
+    val formattedTime = String.format(
+        Locale.getDefault(),
+        "%02d:%02d",
+        schedule.startHour,
+        schedule.startMinute
+    )
+
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
@@ -66,23 +108,26 @@ fun ScheduleCard() {
         ) {
             Column {
                 Text(
-                    text = "Morning Focus",
+                    text = schedule.title,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Mon, Tue, Wed, Thu, Fri",
+                    text = schedule.daysDescription,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "08:00 AM - 10:00 AM",
+                    text = "$formattedTime (${schedule.durationMinutes}m)",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
             }
-            Switch(checked = true, onCheckedChange = {})
+            Switch(
+                checked = schedule.isEnabled,
+                onCheckedChange = onToggle
+            )
         }
     }
 }

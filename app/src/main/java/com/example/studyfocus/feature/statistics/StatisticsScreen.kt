@@ -12,11 +12,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.studyfocus.feature.home.StatCard
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.hilt.navigation.compose.hiltViewModel
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatisticsScreen(
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    viewModel: StatisticsViewModel = hiltViewModel()
 ) {
+    val uiState by viewModel.uiState.collectAsState()
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -73,12 +80,12 @@ fun StatisticsScreen(
                 StatCard(
                     modifier = Modifier.weight(1f),
                     title = "Total Focus",
-                    value = "14h 30m"
+                    value = uiState.totalFocusFormatted
                 )
                 StatCard(
                     modifier = Modifier.weight(1f),
                     title = "Avg Session",
-                    value = "45m"
+                    value = uiState.avgSessionFormatted
                 )
             }
             
@@ -91,12 +98,12 @@ fun StatisticsScreen(
                 StatCard(
                     modifier = Modifier.weight(1f),
                     title = "Distractions",
-                    value = "3"
+                    value = "${uiState.distractionsCount}"
                 )
                 StatCard(
                     modifier = Modifier.weight(1f),
                     title = "Longest",
-                    value = "120m"
+                    value = uiState.longestSessionFormatted
                 )
             }
         }

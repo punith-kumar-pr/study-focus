@@ -41,4 +41,10 @@ abstract class PlatformModule {
     abstract fun bindDistractionManager(
         distractionMonitor: com.example.studyfocus.platform.usage.DistractionMonitor
     ): com.example.studyfocus.platform.usage.DistractionManager
+
+    @Binds
+    @Singleton
+    abstract fun bindScheduleManager(
+        defaultScheduleManager: com.example.studyfocus.platform.schedule.DefaultScheduleManager
+    ): com.example.studyfocus.platform.schedule.ScheduleManager
 }
