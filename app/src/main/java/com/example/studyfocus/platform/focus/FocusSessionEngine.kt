@@ -1,6 +1,6 @@
 package com.example.studyfocus.platform.focus
 
-import android.os.SystemClock
+import com.example.studyfocus.core.common.TimeProvider
 import com.example.studyfocus.domain.model.FocusSessionState
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -10,7 +10,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class FocusSessionEngine @Inject constructor() {
+class FocusSessionEngine @Inject constructor(
+    private val timeProvider: TimeProvider
+) {
 
     private val engineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var tickerJob: Job? = null
@@ -34,7 +36,7 @@ class FocusSessionEngine @Inject constructor() {
         activeProfileName = profileName
         totalDurationSeconds = durationMinutes * 60L
         val totalDurationMillis = totalDurationSeconds * 1000L
-        targetElapsedRealtime = SystemClock.elapsedRealtime() + totalDurationMillis
+        targetElapsedRealtime = timeProvider.elapsedRealtime() + totalDurationMillis
         isPaused = false
 
         _sessionState.value = FocusSessionState.Active(
@@ -55,7 +57,7 @@ class FocusSessionEngine @Inject constructor() {
             while (isActive) {
                 delay(1000L)
                 if (!isPaused) {
-                    val remainingMillis = targetElapsedRealtime - SystemClock.elapsedRealtime()
+                    val remainingMillis = targetElapsedRealtime - timeProvider.elapsedRealtime()
                     val remainingSecs = (remainingMillis / 1000L).coerceAtLeast(0L)
                     val progress = if (totalDurationSeconds > 0) {
                         remainingSecs.toFloat() / totalDurationSeconds.toFloat()
@@ -85,7 +87,7 @@ class FocusSessionEngine @Inject constructor() {
 
     fun pause() {
         if (isPaused) return
-        val remainingMillis = targetElapsedRealtime - SystemClock.elapsedRealtime()
+        val remainingMillis = targetElapsedRealtime - timeProvider.elapsedRealtime()
         remainingSecondsOnPause = (remainingMillis / 1000L).coerceAtLeast(0L)
         isPaused = true
 
@@ -105,14 +107,14 @@ class FocusSessionEngine @Inject constructor() {
 
     fun resume() {
         if (!isPaused) return
-        targetElapsedRealtime = SystemClock.elapsedRealtime() + (remainingSecondsOnPause * 1000L)
+        targetElapsedRealtime = timeProvider.elapsedRealtime() + (remainingSecondsOnPause * 1000L)
         isPaused = false
     }
 
     fun stop(): Long {
         tickerJob?.cancel()
         val elapsedSecs = if (totalDurationSeconds > 0) {
-            val remainingMillis = targetElapsedRealtime - SystemClock.elapsedRealtime()
+            val remainingMillis = targetElapsedRealtime - timeProvider.elapsedRealtime()
             val remainingSecs = (remainingMillis / 1000L).coerceAtLeast(0L)
             (totalDurationSeconds - remainingSecs).coerceAtLeast(0L)
         } else 0L

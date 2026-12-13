@@ -17,4 +17,16 @@ abstract class PlatformModule {
     abstract fun bindLauncherManager(
         defaultLauncherManager: DefaultLauncherManager
     ): LauncherManager
+
+    @Binds
+    @Singleton
+    abstract fun bindDndManager(
+        defaultDndManager: com.example.studyfocus.platform.notifications.DefaultDndManager
+    ): com.example.studyfocus.platform.notifications.DndManager
+
+    @Binds
+    @Singleton
+    abstract fun bindTimeProvider(
+        defaultTimeProvider: com.example.studyfocus.core.common.DefaultTimeProvider
+    ): com.example.studyfocus.core.common.TimeProvider
 }

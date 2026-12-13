@@ -6,6 +6,7 @@ import com.example.studyfocus.domain.model.FocusSession
 import com.example.studyfocus.domain.model.FocusSessionState
 import com.example.studyfocus.domain.repository.FocusRepository
 import com.example.studyfocus.platform.focus.FocusSessionEngine
+import com.example.studyfocus.platform.notifications.DndManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,7 +19,8 @@ import javax.inject.Singleton
 @Singleton
 class FocusRepositoryImpl @Inject constructor(
     private val focusSessionDao: FocusSessionDao,
-    private val sessionEngine: FocusSessionEngine
+    private val sessionEngine: FocusSessionEngine,
+    private val dndManager: DndManager
 ) : FocusRepository {
 
     override val sessionState: StateFlow<FocusSessionState> = sessionEngine.sessionState
@@ -53,6 +55,9 @@ class FocusRepositoryImpl @Inject constructor(
             distractionMonitoringEnabled = distractionMonitoring
         )
         val id = focusSessionDao.insert(entity)
+        if (dndEnabled) {
+            dndManager.enableDnd()
+        }
         sessionEngine.start(
             sessionId = id,
             durationMinutes = durationMinutes,
@@ -65,6 +70,7 @@ class FocusRepositoryImpl @Inject constructor(
         val state = sessionEngine.sessionState.value
         if (state is FocusSessionState.Active) {
             val elapsedSecs = sessionEngine.stop()
+            dndManager.disableDnd()
             val actualMins = (elapsedSecs / 60L).toInt()
             val entity = focusSessionDao.getSessionById(state.sessionId)
             if (entity != null) {
@@ -83,6 +89,7 @@ class FocusRepositoryImpl @Inject constructor(
         val state = sessionEngine.sessionState.value
         if (state is FocusSessionState.Completed) {
             sessionEngine.complete()
+            dndManager.disableDnd()
             val entity = focusSessionDao.getSessionById(state.sessionId)
             if (entity != null) {
                 val updated = entity.copy(

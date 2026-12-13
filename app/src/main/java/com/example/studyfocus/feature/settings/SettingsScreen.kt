@@ -15,7 +15,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
-    onRequestDefaultLauncher: () -> Unit = {}
+    onRequestDefaultLauncher: () -> Unit = {},
+    onRequestNotificationAccess: () -> Unit = {}
 ) {
     Scaffold(
         topBar = {
@@ -49,7 +50,11 @@ fun SettingsScreen(
             }
             item {
                 SettingsSectionHeader("Permissions")
-                SettingsItem(title = "Notification Access", subtitle = "Granted")
+                SettingsItem(
+                    title = "Do Not Disturb (Policy Access)",
+                    subtitle = "Tap to grant notification policy access",
+                    onClick = onRequestNotificationAccess
+                )
                 SettingsItem(title = "Usage Access", subtitle = "Not Granted")
                 SettingsItem(
                     title = "Default Launcher",

@@ -93,6 +93,16 @@ fun MainNavigation() {
                         } catch (e: Exception) {
                             // ignore or log
                         }
+                    },
+                    onRequestNotificationAccess = {
+                        val intent = android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).apply {
+                            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        try {
+                            context.startActivity(intent)
+                        } catch (e: Exception) {
+                            // ignore or log
+                        }
                     }
                 )
             }
