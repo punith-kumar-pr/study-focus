@@ -22,11 +22,16 @@ object DatabaseModule {
             context,
             AppDatabase::class.java,
             "study_focus_db"
-        ).build()
+        ).fallbackToDestructiveMigration().build()
     }
 
     @Provides
     fun provideAllowedAppDao(database: AppDatabase): AllowedAppDao {
         return database.allowedAppDao()
+    }
+
+    @Provides
+    fun provideFocusSessionDao(database: AppDatabase): com.example.studyfocus.core.database.FocusSessionDao {
+        return database.focusSessionDao()
     }
 }

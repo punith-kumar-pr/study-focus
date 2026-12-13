@@ -15,12 +15,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.hilt.navigation.compose.hiltViewModel
+
 @Composable
 fun HomeScreen(
     onStartFocusClick: () -> Unit,
     onSettingsClick: () -> Unit,
-    onStatisticsClick: () -> Unit
+    onStatisticsClick: () -> Unit,
+    viewModel: HomeViewModel = hiltViewModel()
 ) {
+    val uiState by viewModel.uiState.collectAsState()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -35,12 +42,12 @@ fun HomeScreen(
         ) {
             Column {
                 Text(
-                    text = "Tuesday, Oct 24",
+                    text = uiState.formattedDate.ifEmpty { "Today" },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "Good Morning, Alex",
+                    text = "Distraction-Free Focus",
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
@@ -56,7 +63,7 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(48.dp))
 
-        // Prominent Start Button
+        // Prominent Start / Resume Button
         Box(
             modifier = Modifier
                 .size(200.dp)
@@ -67,9 +74,10 @@ fun HomeScreen(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "Start Focus",
+                text = if (uiState.isSessionActive) "Resume (${uiState.activeSessionTimeRemaining})" else "Start Focus",
                 style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onPrimary
+                color = MaterialTheme.colorScheme.onPrimary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
         }
 
@@ -90,12 +98,12 @@ fun HomeScreen(
             StatCard(
                 modifier = Modifier.weight(1f).clickable(onClick = onStatisticsClick),
                 title = "Total Focus",
-                value = "2h 45m"
+                value = uiState.totalFocusTimeFormatted
             )
             StatCard(
                 modifier = Modifier.weight(1f).clickable(onClick = onStatisticsClick),
                 title = "Sessions",
-                value = "4"
+                value = "${uiState.completedSessionsCount}"
             )
         }
 

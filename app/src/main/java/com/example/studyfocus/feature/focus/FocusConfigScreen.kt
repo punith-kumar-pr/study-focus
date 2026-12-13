@@ -16,12 +16,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
+import androidx.hilt.navigation.compose.hiltViewModel
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FocusConfigScreen(
     onBack: () -> Unit,
     onStartSession: () -> Unit,
-    onAppManagerClick: () -> Unit
+    onAppManagerClick: () -> Unit,
+    viewModel: FocusConfigViewModel = hiltViewModel()
 ) {
     var selectedDuration by remember { mutableStateOf(45) }
     var dndEnabled by remember { mutableStateOf(true) }
@@ -156,7 +159,15 @@ fun FocusConfigScreen(
             Spacer(modifier = Modifier.weight(1f))
 
             Button(
-                onClick = onStartSession,
+                onClick = {
+                    viewModel.startSession(
+                        durationMinutes = selectedDuration,
+                        profileName = selectedProfile,
+                        dndEnabled = dndEnabled,
+                        distractionMonitoring = distractionMonitoring,
+                        onStarted = onStartSession
+                    )
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)

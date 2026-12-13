@@ -27,7 +27,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 
 @Composable
 fun ActiveFocusLauncherScreen(
-    onEndSession: () -> Unit,
+    onEndSession: (Int) -> Unit,
     viewModel: LauncherViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -47,7 +47,9 @@ fun ActiveFocusLauncherScreen(
                 TextButton(
                     onClick = {
                         showEndDialog = false
-                        onEndSession()
+                        viewModel.endSession { actualMins ->
+                            onEndSession(actualMins)
+                        }
                     }
                 ) {
                     Text("End Session", color = MaterialTheme.colorScheme.error)

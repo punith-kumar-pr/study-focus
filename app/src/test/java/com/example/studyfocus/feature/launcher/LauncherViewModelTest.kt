@@ -2,12 +2,16 @@ package com.example.studyfocus.feature.launcher
 
 import android.content.Intent
 import com.example.studyfocus.domain.model.AppInfo
+import com.example.studyfocus.domain.model.FocusSession
+import com.example.studyfocus.domain.model.FocusSessionState
 import com.example.studyfocus.domain.repository.AppRepository
+import com.example.studyfocus.domain.repository.FocusRepository
 import com.example.studyfocus.platform.launcher.LauncherManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -24,10 +28,34 @@ class LauncherViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private val fakeAppsFlow = MutableStateFlow<List<AppInfo>>(emptyList())
+    private val fakeSessionStateFlow = MutableStateFlow<FocusSessionState>(
+        FocusSessionState.Active(
+            sessionId = 1L,
+            profileName = "Deep Focus",
+            remainingSeconds = 1500L,
+            totalSeconds = 1500L,
+            progress = 1.0f
+        )
+    )
 
     private val fakeRepository = object : AppRepository {
         override fun getInstalledApps(): Flow<List<AppInfo>> = fakeAppsFlow
         override suspend fun setAppAllowed(packageName: String, isAllowed: Boolean) {}
+    }
+
+    private val fakeFocusRepository = object : FocusRepository {
+        override val sessionState: StateFlow<FocusSessionState> = fakeSessionStateFlow
+        override fun getAllSessions(): Flow<List<FocusSession>> = MutableStateFlow(emptyList())
+        override fun getTodayCompletedCount(): Flow<Int> = MutableStateFlow(0)
+        override fun getTodayTotalMinutes(): Flow<Int> = MutableStateFlow(0)
+        override suspend fun startSession(
+            durationMinutes: Int,
+            profileName: String,
+            dndEnabled: Boolean,
+            distractionMonitoring: Boolean
+        ): Long = 1L
+        override suspend fun endSessionEarly(): FocusSession? = null
+        override suspend fun completeSession(): FocusSession? = null
     }
 
     private val fakeLauncherManager = object : LauncherManager {
@@ -55,7 +83,7 @@ class LauncherViewModelTest {
         )
         fakeAppsFlow.value = sampleApps
 
-        val viewModel = LauncherViewModel(fakeRepository, fakeLauncherManager)
+        val viewModel = LauncherViewModel(fakeRepository, fakeLauncherManager, fakeFocusRepository)
         val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect {}
         }
@@ -64,6 +92,7 @@ class LauncherViewModelTest {
         val state = viewModel.uiState.value
         assertEquals(1, state.allowedApps.size)
         assertEquals("Calculator", state.allowedApps.first().name)
+        assertEquals("25:00", state.remainingTimeFormatted)
 
         collectJob.cancel()
     }
@@ -77,7 +106,7 @@ class LauncherViewModelTest {
         )
         fakeAppsFlow.value = sampleApps
 
-        val viewModel = LauncherViewModel(fakeRepository, fakeLauncherManager)
+        val viewModel = LauncherViewModel(fakeRepository, fakeLauncherManager, fakeFocusRepository)
         val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect {}
         }

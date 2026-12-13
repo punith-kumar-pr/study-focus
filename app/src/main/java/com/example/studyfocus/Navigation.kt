@@ -47,9 +47,9 @@ fun MainNavigation() {
             }
             entry<ActiveFocusLauncherRoute> {
                 ActiveFocusLauncherScreen(
-                    onEndSession = { 
+                    onEndSession = { actualMinutes ->
                         backStack.removeLastOrNull() 
-                        backStack.add(SessionCompletionRoute(durationMinutes = 45))
+                        backStack.add(SessionCompletionRoute(durationMinutes = actualMinutes.coerceAtLeast(1)))
                     }
                 )
             }
