@@ -22,6 +22,9 @@ interface FocusSessionDao {
     @Query("SELECT * FROM focus_sessions WHERE id = :id")
     fun getSessionById(id: Long): FocusSessionEntity?
 
+    @Query("SELECT * FROM focus_sessions WHERE isCompleted = 0 ORDER BY startTimeMillis DESC LIMIT 1")
+    fun getActiveSession(): FocusSessionEntity?
+
     @Query("SELECT COUNT(*) FROM focus_sessions WHERE startTimeMillis >= :startOfDayMillis AND isCompleted = 1")
     fun getTodayCompletedCount(startOfDayMillis: Long): Flow<Int>
 

@@ -6,4 +6,6 @@ interface LauncherManager {
     fun isDefaultLauncher(): Boolean
     fun createRequestDefaultLauncherIntent(): Intent
     fun launchApp(packageName: String): Boolean
+    fun enableLauncherComponent(enabled: Boolean)
+    fun isLauncherComponentEnabled(): Boolean
 }

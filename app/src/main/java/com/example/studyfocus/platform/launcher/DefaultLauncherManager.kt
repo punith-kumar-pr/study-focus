@@ -1,6 +1,7 @@
 package com.example.studyfocus.platform.launcher
 
 import android.app.role.RoleManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -14,6 +15,37 @@ import javax.inject.Singleton
 class DefaultLauncherManager @Inject constructor(
     @ApplicationContext private val context: Context
 ) : LauncherManager {
+
+    private val launcherAliasComponent = ComponentName(
+        context.packageName,
+        "${context.packageName}.HomeLauncherAlias"
+    )
+
+    override fun enableLauncherComponent(enabled: Boolean) {
+        val newState = if (enabled) {
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        } else {
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        }
+        try {
+            context.packageManager.setComponentEnabledSetting(
+                launcherAliasComponent,
+                newState,
+                PackageManager.DONT_KILL_APP
+            )
+        } catch (e: Exception) {
+            // Ignore
+        }
+    }
+
+    override fun isLauncherComponentEnabled(): Boolean {
+        return try {
+            val state = context.packageManager.getComponentEnabledSetting(launcherAliasComponent)
+            state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        } catch (e: Exception) {
+            false
+        }
+    }
 
     override fun isDefaultLauncher(): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -40,13 +72,18 @@ class DefaultLauncherManager @Inject constructor(
     }
 
     override fun createRequestDefaultLauncherIntent(): Intent {
+        // First ensure the HOME component is enabled so the system recognizes us as a Home app
+        enableLauncherComponent(true)
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val roleManager = context.getSystemService(Context.ROLE_SERVICE) as? RoleManager
             if (roleManager?.isRoleAvailable(RoleManager.ROLE_HOME) == true) {
                 return roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME)
             }
         }
-        return Intent(Settings.ACTION_HOME_SETTINGS)
+        return Intent(Settings.ACTION_HOME_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
     }
 
     override fun launchApp(packageName: String): Boolean {

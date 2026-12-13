@@ -5,6 +5,6 @@ import android.content.Intent
 interface DndManager {
     fun hasNotificationPolicyAccess(): Boolean
     fun createNotificationPolicyAccessIntent(): Intent
-    fun enableDnd(): Boolean
-    fun disableDnd(): Boolean
+    suspend fun enableDnd(): Boolean
+    suspend fun disableDnd(): Boolean
 }

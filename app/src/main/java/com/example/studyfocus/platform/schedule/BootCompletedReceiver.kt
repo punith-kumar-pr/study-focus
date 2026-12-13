@@ -1,0 +1,36 @@
+package com.example.studyfocus.platform.schedule
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import com.example.studyfocus.domain.repository.ScheduleRepository
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@AndroidEntryPoint
+class BootCompletedReceiver : BroadcastReceiver() {
+
+    @Inject
+    lateinit var scheduleRepository: ScheduleRepository
+
+    @Inject
+    lateinit var scheduleManager: ScheduleManager
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                val schedules = scheduleRepository.getAllSchedules().first()
+                for (schedule in schedules) {
+                    if (schedule.isEnabled) {
+                        scheduleManager.scheduleSession(schedule)
+                    }
+                }
+            }
+        }
+    }
+}

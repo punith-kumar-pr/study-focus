@@ -18,14 +18,63 @@ import java.util.Calendar
 import javax.inject.Inject
 import javax.inject.Singleton
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+import com.example.studyfocus.platform.launcher.LauncherManager
+
 @Singleton
 class FocusRepositoryImpl @Inject constructor(
     private val focusSessionDao: FocusSessionDao,
     private val focusEventDao: FocusEventDao,
     private val sessionEngine: FocusSessionEngine,
     private val dndManager: DndManager,
-    private val distractionMonitor: DistractionManager
+    private val distractionMonitor: DistractionManager,
+    private val launcherManager: LauncherManager
 ) : FocusRepository {
+
+    private val repoScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    init {
+        repoScope.launch {
+            val activeSession = focusSessionDao.getActiveSession()
+            if (activeSession != null) {
+                // Calculate elapsed time based on absolute start time
+                val now = System.currentTimeMillis()
+                val totalMillis = activeSession.plannedDurationMinutes * 60 * 1000L
+                val elapsedMillis = now - activeSession.startTimeMillis
+                val remainingMillis = totalMillis - elapsedMillis
+
+                if (remainingMillis > 0) {
+                    // Restore active session
+                    launcherManager.enableLauncherComponent(true)
+                    if (activeSession.dndEnabled) {
+                        dndManager.enableDnd()
+                    }
+                    if (activeSession.distractionMonitoringEnabled) {
+                        distractionMonitor.startMonitoring(activeSession.id)
+                    }
+                    sessionEngine.restore(
+                        sessionId = activeSession.id,
+                        remainingSeconds = remainingMillis / 1000L,
+                        totalSeconds = activeSession.plannedDurationMinutes * 60L,
+                        profileName = activeSession.profileName
+                    )
+                } else {
+                    // It finished while we were dead
+                    launcherManager.enableLauncherComponent(false)
+                    val updated = activeSession.copy(
+                        actualDurationMinutes = activeSession.plannedDurationMinutes,
+                        isCompleted = true
+                    )
+                    focusSessionDao.update(updated)
+                }
+            } else {
+                launcherManager.enableLauncherComponent(false)
+            }
+        }
+    }
 
     override val sessionState: StateFlow<FocusSessionState> = sessionEngine.sessionState
 
@@ -64,6 +113,7 @@ class FocusRepositoryImpl @Inject constructor(
             distractionMonitoringEnabled = distractionMonitoring
         )
         val id = focusSessionDao.insert(entity)
+        launcherManager.enableLauncherComponent(true)
         if (dndEnabled) {
             dndManager.enableDnd()
         }
@@ -84,6 +134,7 @@ class FocusRepositoryImpl @Inject constructor(
             val elapsedSecs = sessionEngine.stop()
             dndManager.disableDnd()
             distractionMonitor.stopMonitoring()
+            launcherManager.enableLauncherComponent(false)
             val actualMins = (elapsedSecs / 60L).toInt()
             val entity = focusSessionDao.getSessionById(state.sessionId)
             if (entity != null) {
@@ -104,6 +155,7 @@ class FocusRepositoryImpl @Inject constructor(
             sessionEngine.complete()
             dndManager.disableDnd()
             distractionMonitor.stopMonitoring()
+            launcherManager.enableLauncherComponent(false)
             val entity = focusSessionDao.getSessionById(state.sessionId)
             if (entity != null) {
                 val updated = entity.copy(

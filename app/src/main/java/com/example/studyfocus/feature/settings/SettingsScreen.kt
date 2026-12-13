@@ -11,14 +11,39 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
     onRequestDefaultLauncher: () -> Unit = {},
     onRequestNotificationAccess: () -> Unit = {},
-    onRequestUsageAccess: () -> Unit = {}
+    onRequestUsageAccess: () -> Unit = {},
+    onRequestPostNotifications: () -> Unit = {},
+    viewModel: SettingsViewModel = hiltViewModel()
 ) {
+    val uiState by viewModel.uiState.collectAsState()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshPermissions()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -51,25 +76,43 @@ fun SettingsScreen(
             }
             item {
                 SettingsSectionHeader("Permissions")
+                
+                // Do Not Disturb
+                val dndSubtitle = if (uiState.hasDndAccess) "Granted" else "Tap to grant (Required for silencing calls)"
                 SettingsItem(
                     title = "Do Not Disturb (Policy Access)",
-                    subtitle = "Tap to grant notification policy access",
-                    onClick = onRequestNotificationAccess
+                    subtitle = dndSubtitle,
+                    onClick = if (!uiState.hasDndAccess) onRequestNotificationAccess else { {} }
                 )
+                
+                // Usage Access
+                val usageSubtitle = if (uiState.hasUsageAccess) "Granted" else "Tap to grant (Required for monitoring distractions)"
                 SettingsItem(
                     title = "Usage Access (Distraction Monitor)",
-                    subtitle = "Tap to grant usage stats permission",
-                    onClick = onRequestUsageAccess
+                    subtitle = usageSubtitle,
+                    onClick = if (!uiState.hasUsageAccess) onRequestUsageAccess else { {} }
                 )
+                
+                // Default Launcher
+                val launcherSubtitle = if (uiState.isDefaultLauncher) "Set as default" else "Tap to set as Home Launcher"
                 SettingsItem(
                     title = "Default Launcher",
-                    subtitle = "Tap to set as Home Launcher",
-                    onClick = onRequestDefaultLauncher
+                    subtitle = launcherSubtitle,
+                    onClick = if (!uiState.isDefaultLauncher) onRequestDefaultLauncher else { {} }
                 )
+
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                    val notifSubtitle = if (uiState.hasPostNotifications) "Granted" else "Tap to grant (Required for alarms)"
+                    SettingsItem(
+                        title = "Post Notifications",
+                        subtitle = notifSubtitle,
+                        onClick = if (!uiState.hasPostNotifications) onRequestPostNotifications else { {} }
+                    )
+                }
             }
             item {
                 SettingsSectionHeader("About")
-                SettingsItem(title = "Privacy Policy", subtitle = "Offline by default")
+                SettingsItem(title = "Privacy Policy", subtitle = "Offline by default. No data leaves the device.")
                 SettingsItem(title = "Version", subtitle = "1.0.0")
             }
         }

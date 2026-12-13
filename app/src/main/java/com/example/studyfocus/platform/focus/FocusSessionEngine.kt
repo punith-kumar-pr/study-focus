@@ -51,6 +51,31 @@ class FocusSessionEngine @Inject constructor(
         startTicker()
     }
 
+    fun restore(
+        sessionId: Long,
+        remainingSeconds: Long,
+        totalSeconds: Long,
+        profileName: String
+    ) {
+        activeSessionId = sessionId
+        activeProfileName = profileName
+        totalDurationSeconds = totalSeconds
+        val remainingMillis = remainingSeconds * 1000L
+        targetElapsedRealtime = timeProvider.elapsedRealtime() + remainingMillis
+        isPaused = false
+
+        _sessionState.value = FocusSessionState.Active(
+            sessionId = sessionId,
+            profileName = profileName,
+            remainingSeconds = remainingSeconds,
+            totalSeconds = totalSeconds,
+            progress = remainingSeconds.toFloat() / totalSeconds.toFloat(),
+            isPaused = false
+        )
+
+        startTicker()
+    }
+
     private fun startTicker() {
         tickerJob?.cancel()
         tickerJob = engineScope.launch {

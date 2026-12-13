@@ -5,19 +5,19 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import com.example.studyfocus.core.datastore.SettingsDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class DefaultDndManager @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val settingsDataStore: SettingsDataStore
 ) : DndManager {
 
     private val notificationManager =
         context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-    private var previousInterruptionFilter: Int? = null
 
     override fun hasNotificationPolicyAccess(): Boolean {
         return notificationManager.isNotificationPolicyAccessGranted
@@ -29,10 +29,11 @@ class DefaultDndManager @Inject constructor(
         }
     }
 
-    override fun enableDnd(): Boolean {
+    override suspend fun enableDnd(): Boolean {
         if (!hasNotificationPolicyAccess()) return false
         return try {
-            previousInterruptionFilter = notificationManager.currentInterruptionFilter
+            val currentFilter = notificationManager.currentInterruptionFilter
+            settingsDataStore.savePreviousDndFilter(currentFilter)
             notificationManager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
             true
         } catch (e: Exception) {
@@ -40,12 +41,12 @@ class DefaultDndManager @Inject constructor(
         }
     }
 
-    override fun disableDnd(): Boolean {
+    override suspend fun disableDnd(): Boolean {
         if (!hasNotificationPolicyAccess()) return false
         return try {
-            val filterToRestore = previousInterruptionFilter ?: NotificationManager.INTERRUPTION_FILTER_ALL
-            notificationManager.setInterruptionFilter(filterToRestore)
-            previousInterruptionFilter = null
+            val previousFilter = settingsDataStore.getPreviousDndFilter() ?: NotificationManager.INTERRUPTION_FILTER_ALL
+            notificationManager.setInterruptionFilter(previousFilter)
+            settingsDataStore.clearPreviousDndFilter()
             true
         } catch (e: Exception) {
             false

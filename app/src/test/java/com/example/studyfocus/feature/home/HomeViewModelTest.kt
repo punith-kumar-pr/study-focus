@@ -33,6 +33,7 @@ class HomeViewModelTest {
         override fun getAllSessions(): Flow<List<FocusSession>> = MutableStateFlow(emptyList())
         override fun getTodayCompletedCount(): Flow<Int> = completedCountFlow
         override fun getTodayTotalMinutes(): Flow<Int> = totalMinutesFlow
+        override fun getTodayDistractionsCount(): Flow<Int> = MutableStateFlow(0)
         override suspend fun startSession(
             durationMinutes: Int,
             profileName: String,

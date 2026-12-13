@@ -34,6 +34,7 @@ class FocusRepositoryImplTest {
         override fun getSessionById(id: Long): FocusSessionEntity? = sessions[id]
         override fun getTodayCompletedCount(startOfDayMillis: Long): Flow<Int> = MutableStateFlow(0)
         override fun getTodayTotalMinutes(startOfDayMillis: Long): Flow<Int?> = MutableStateFlow(0)
+        override fun getActiveSession(): FocusSessionEntity? = sessions.values.firstOrNull { !it.isCompleted }
     }
 
     private val fakeEventDao = object : FocusEventDao {
@@ -56,11 +57,11 @@ class FocusRepositoryImplTest {
     private val fakeDndManager = object : DndManager {
         override fun hasNotificationPolicyAccess(): Boolean = true
         override fun createNotificationPolicyAccessIntent(): Intent = Intent()
-        override fun enableDnd(): Boolean {
+        override suspend fun enableDnd(): Boolean {
             dndEnabledCalled = true
             return true
         }
-        override fun disableDnd(): Boolean {
+        override suspend fun disableDnd(): Boolean {
             dndDisabledCalled = true
             return true
         }
@@ -78,6 +79,19 @@ class FocusRepositoryImplTest {
         }
     }
 
+    private var launcherEnabledCalled = false
+    private var launcherDisabledCalled = false
+
+    private val fakeLauncherManager = object : com.example.studyfocus.platform.launcher.LauncherManager {
+        override fun isDefaultLauncher(): Boolean = false
+        override fun createRequestDefaultLauncherIntent(): Intent = Intent()
+        override fun launchApp(packageName: String): Boolean = true
+        override fun enableLauncherComponent(enabled: Boolean) {
+            if (enabled) launcherEnabledCalled = true else launcherDisabledCalled = true
+        }
+        override fun isLauncherComponentEnabled(): Boolean = launcherEnabledCalled
+    }
+
     @Test
     fun `startSession enables DND when requested and inserts session`() = runTest {
         val repository = FocusRepositoryImpl(
@@ -85,7 +99,8 @@ class FocusRepositoryImplTest {
             fakeEventDao,
             fakeEngine,
             fakeDndManager,
-            fakeDistractionManager
+            fakeDistractionManager,
+            fakeLauncherManager
         )
 
         val sessionId = repository.startSession(
@@ -107,7 +122,8 @@ class FocusRepositoryImplTest {
             fakeEventDao,
             fakeEngine,
             fakeDndManager,
-            fakeDistractionManager
+            fakeDistractionManager,
+            fakeLauncherManager
         )
 
         repository.startSession(
@@ -120,6 +136,7 @@ class FocusRepositoryImplTest {
         val session = repository.endSessionEarly()
         assertTrue(dndDisabledCalled)
         assertTrue(stopMonitoringCalled)
+        assertTrue(launcherDisabledCalled)
         assertEquals(false, session?.isCompleted)
     }
 }

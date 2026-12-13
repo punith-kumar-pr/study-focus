@@ -48,6 +48,7 @@ class LauncherViewModelTest {
         override fun getAllSessions(): Flow<List<FocusSession>> = MutableStateFlow(emptyList())
         override fun getTodayCompletedCount(): Flow<Int> = MutableStateFlow(0)
         override fun getTodayTotalMinutes(): Flow<Int> = MutableStateFlow(0)
+        override fun getTodayDistractionsCount(): Flow<Int> = MutableStateFlow(0)
         override suspend fun startSession(
             durationMinutes: Int,
             profileName: String,
@@ -63,6 +64,8 @@ class LauncherViewModelTest {
         override fun isDefaultLauncher(): Boolean = isDefault
         override fun createRequestDefaultLauncherIntent(): Intent = Intent()
         override fun launchApp(packageName: String): Boolean = true
+        override fun enableLauncherComponent(enabled: Boolean) {}
+        override fun isLauncherComponentEnabled(): Boolean = false
     }
 
     @Before
